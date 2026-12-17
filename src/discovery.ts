@@ -1,3 +1,4 @@
+import { interact } from "./interact.js";
 import { safeURL, type Access } from "./browser.js";
 import { sitemapUrls } from "./sitemap.js";
 import type { Page } from "playwright";
@@ -157,6 +158,16 @@ export async function discover(
 								.locator("a[href],area[href]")
 								.evaluateAll((nodes) =>
 									nodes.map((n) => (n as HTMLAnchorElement).href),
+								);
+							if (access?.clicks?.length)
+								children.push(
+									...(await interact(
+										open,
+										address,
+										access,
+										until,
+										options.settleMs ?? 350,
+									)),
 								);
 						}
 					} catch {
