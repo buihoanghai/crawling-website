@@ -1,3 +1,4 @@
+import { safeURL, type Access } from "./browser.js";
 import { sitemapUrls } from "./sitemap.js";
 import type { Page } from "playwright";
 export type Scope = {
@@ -45,6 +46,7 @@ export async function discover(
 	options: Scope,
 	open: () => Promise<Page>,
 	signal?: AbortSignal,
+	access?: Access,
 ) {
 	const {
 		url,
@@ -62,6 +64,10 @@ export async function discover(
 	const until = Date.now() + maxDurationMs;
 	function add(raw: string, base: string, depth: number) {
 		let next = link(raw, base, root.origin);
+		if (next && access && !safeURL(next, access)) {
+			errors.add("UNSAFE_LINK");
+			return;
+		}
 		if (next) {
 			const u = target(next);
 			if (options.includeHash === false) u.hash = "";
@@ -136,9 +142,16 @@ export async function discover(
 						)
 							await page.waitForTimeout(options.settleMs ?? 350);
 						const dest = link(page.url(), address, root.origin);
-						if (!dest) throw Error("OUT_OF_SCOPE");
+						if (!dest || (access && !safeURL(dest, access)))
+							throw Error("OUT_OF_SCOPE");
 						row.finalPath = path(target(dest));
 						if (!response?.ok()) row.error = "HTTP_ERROR";
+						else if (
+							access?.token &&
+							row.finalPath !== row.path &&
+							/\/(login|sign-in|signin|auth)([/?#]|$)/i.test(row.finalPath)
+						)
+							row.error = "AUTH_REDIRECT";
 						else if (/html/i.test(response.headers()["content-type"] ?? "")) {
 							children = await page
 								.locator("a[href],area[href]")
