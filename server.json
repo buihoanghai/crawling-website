@@ -1,0 +1,43 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.buihoanghai/crawling-website",
+  "title": "Crawling Website",
+  "description": "Discover same-origin browser URLs, including JavaScript links, queries and fragments.",
+  "repository": {
+    "url": "https://github.com/buihoanghai/crawling-website",
+    "source": "github"
+  },
+  "version": "2.0.0",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@buihoanghai/crawling-website",
+      "version": "2.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ],
+      "environmentVariables": [
+        {
+          "name": "CRAWL_ORIGIN",
+          "description": "Approved target origin",
+          "isSecret": false,
+          "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "CRAWL_TOKEN",
+          "description": "Optional origin-bound Bearer token",
+          "isSecret": true,
+          "isRequired": false,
+          "format": "string"
+        }
+      ]
+    }
+  ]
+}
