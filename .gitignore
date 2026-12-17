@@ -1,4 +1,10 @@
 node_modules/
-.idea/
-out.csv
-data
+dist/
+*.tgz
+*.log
+.env*
+.auth/
+results/
+*.png
+*.csv
+/urls.json
