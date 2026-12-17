@@ -1,27 +1,44 @@
 {
-  "name": "crawling-website",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
-  },
+  "name": "@buihoanghai/crawling-website",
+  "version": "2.0.0",
+  "description": "Discover browser URLs with a CLI or MCP",
+  "type": "module",
+  "license": "ISC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/buihoanghai/crawling-website.git"
   },
-  "author": "",
-  "license": "ISC",
-  "bugs": {
-    "url": "https://github.com/buihoanghai/crawling-website/issues"
+  "bin": {
+    "crawl": "dist/cli.js"
   },
-  "homepage": "https://github.com/buihoanghai/crawling-website#readme",
+  "files": [
+    "dist",
+    "server.json"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "lint": "biome lint src test",
+    "typecheck": "tsc --noEmit",
+    "build": "tsc",
+    "test": "npm run build && node --test --test-concurrency=1 test/*.test.mjs",
+    "prepack": "npm run build"
+  },
   "dependencies": {
-    "event-stream": "^4.0.1",
-    "globule": "^1.2.1",
-    "lodash": "^4.17.19",
-    "puppeteer": "^1.6.2",
-    "request": "^2.88.0",
-    "sqlite3": "^4.1.1"
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "playwright": "1.66.0",
+    "zod": "^4.2.1",
+    "ipaddr.js": "^2.3.0",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3",
+    "@types/node": "^22.18.0",
+    "@biomejs/biome": "^2.3.0"
+  },
+  "mcpName": "io.github.buihoanghai/crawling-website",
+  "publishConfig": {
+    "access": "public"
   }
 }
