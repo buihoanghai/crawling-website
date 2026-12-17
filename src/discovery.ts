@@ -1,6 +1,12 @@
+import { sitemapUrls } from "./sitemap.js";
 import type { Page } from "playwright";
 export type Scope = {
 	url: string;
+	seeds?: string[];
+	sitemap?: string;
+	settleMs?: number;
+	includeHash?: boolean;
+	includeQuery?: boolean;
 	maxDepth?: number;
 	maxPages?: number;
 	concurrency?: number;
@@ -55,7 +61,13 @@ export async function discover(
 	const urls: Entry[] = [];
 	const until = Date.now() + maxDurationMs;
 	function add(raw: string, base: string, depth: number) {
-		const next = link(raw, base, root.origin);
+		let next = link(raw, base, root.origin);
+		if (next) {
+			const u = target(next);
+			if (options.includeHash === false) u.hash = "";
+			if (options.includeQuery === false) u.search = "";
+			next = u.href;
+		}
 		if (!next || known.has(next)) return;
 		if (depth > maxDepth) {
 			errors.add("DEPTH_LIMIT");
@@ -69,6 +81,31 @@ export async function discover(
 		pending.push(next);
 	}
 	add(url, url, 0);
+	for (const seed of options.seeds ?? []) {
+		if (!link(seed, url, root.origin)) errors.add("INVALID_SEED");
+		else add(seed, url, 0);
+	}
+	if (options.sitemap) {
+		const u = link(options.sitemap, url, root.origin);
+		let p: Page | undefined;
+		try {
+			if (!u) throw Error();
+			p = await open();
+			const r = await p.goto(u, {
+				waitUntil: "domcontentloaded",
+				timeout: timeoutMs,
+			});
+			if (!r?.ok()) throw Error();
+			for (const s of sitemapUrls(await r.text())) add(s, url, 0);
+		} catch {
+			errors.add("SITEMAP_FAILED");
+		} finally {
+			await p
+				?.context()
+				.close()
+				.catch(() => {});
+		}
+	}
 	for (let depth = 0; pending.length; depth++) {
 		const batch = pending.splice(0);
 		for (let i = 0; i < batch.length; i += concurrency) {
@@ -93,12 +130,16 @@ export async function discover(
 							timeout: Math.max(1, Math.min(timeoutMs, until - Date.now())),
 						});
 						row.status = response?.status() ?? null;
+						if (
+							response?.ok() &&
+							/html/i.test(response.headers()["content-type"] ?? "")
+						)
+							await page.waitForTimeout(options.settleMs ?? 350);
 						const dest = link(page.url(), address, root.origin);
 						if (!dest) throw Error("OUT_OF_SCOPE");
 						row.finalPath = path(target(dest));
 						if (!response?.ok()) row.error = "HTTP_ERROR";
 						else if (/html/i.test(response.headers()["content-type"] ?? "")) {
-							await page.waitForTimeout(250);
 							children = await page
 								.locator("a[href],area[href]")
 								.evaluateAll((nodes) =>
@@ -119,6 +160,8 @@ export async function discover(
 			for (const { row, children } of results) {
 				urls.push(row);
 				if (row.error) errors.add(row.error);
+				if (row.finalPath && row.finalPath !== row.path)
+					add(row.finalPath, root.origin, depth + 1);
 				for (const s of children) add(s, root.href, depth + 1);
 			}
 		}

@@ -13,3 +13,15 @@ test("normalizes relative same-origin URLs only", () => {
 		assert.equal(link(s, origin, origin), undefined);
 	assert.throws(() => target("file:///tmp/a"));
 });
+import { sitemapUrls } from "../dist/sitemap.js";
+test("preserves query and fragment after XML decoding", () => {
+	const a = "https://example.test/p?a=1&b=2#x";
+	assert.deepEqual(
+		sitemapUrls(
+			"<urlset><url><loc>https://example.test/p?a=1&amp;b=2#x</loc></url></urlset>",
+		),
+		[a],
+	);
+	assert.equal(link(a, a, "https://example.test"), a);
+	assert.throws(() => sitemapUrls("<!DOCTYPE a><urlset/>"));
+});
