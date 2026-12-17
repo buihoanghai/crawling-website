@@ -8,6 +8,8 @@ export async function main() {
 		return console.log(
 			"crawl install-browser | discover URL [--output FILE] [--token-env NAME | --token-stdin] [--allow-local] [--max-pages N] [--max-depth N] [--seed PATH] [--sitemap PATH] [--isolated --click-config FILE] | mcp",
 		);
+	if (command === "mcp" && !args.length)
+		return (await import("./mcp.js")).serve();
 	if (command !== "discover") throw Error();
 	const str = { type: "string" } as const,
 		bool = { type: "boolean" } as const;
